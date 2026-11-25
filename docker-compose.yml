@@ -1,0 +1,35 @@
+services:
+  # Base de datos: reutiliza el esquema del Reto ETL y carga los datos al iniciar.
+  postgres:
+    image: postgres:17
+    container_name: mirador-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bi_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bi_password}
+      POSTGRES_DB: ${POSTGRES_DB:-bi_database}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # El script se ejecuta automáticamente solo la primera vez (volumen vacío).
+      - ./database/datos.sql:/docker-entrypoint-initdb.d/01_datos.sql:ro
+
+  # Aplicación: backend FastAPI + frontend estático.
+  app:
+    build: .
+    container_name: mirador-app
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-bi_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bi_password}
+      POSTGRES_DB: ${POSTGRES_DB:-bi_database}
+      POSTGRES_PORT: "5432"
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

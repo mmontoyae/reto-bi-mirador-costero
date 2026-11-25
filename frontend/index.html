@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mirador Costero BI · Destinos de fin de semana</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ====================== Cabecera ====================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◴</span>
+      <div>
+        <h1>Mirador Costero BI</h1>
+        <p class="subtitle">Priorización de destinos costeros para una salida de fin de semana · DATO → SEÑAL → EXPLICACIÓN → ACCIÓN</p>
+      </div>
+    </div>
+    <div class="estado">
+      <span id="estado-conexion" class="chip chip-neutral">conectando…</span>
+      <span class="chip chip-ghost" id="chip-actualizacion">—</span>
+    </div>
+  </header>
+
+  <!-- ====================== Barra de control ====================== -->
+  <section class="toolbar" aria-label="Controles de exploración">
+    <div class="control">
+      <label for="sel-escenario">Escenario</label>
+      <select id="sel-escenario"></select>
+    </div>
+    <div class="control">
+      <label for="sel-provincia">Provincia (filtro 1)</label>
+      <select id="sel-provincia" multiple size="1" title="Ctrl/Cmd para elegir varias"></select>
+    </div>
+    <div class="control">
+      <label for="sel-clasificacion">Clasificación (filtro 2)</label>
+      <select id="sel-clasificacion">
+        <option value="todos">Todos</option>
+        <option value="recomendados">Solo recomendados</option>
+        <option value="no_recomendados">Solo no recomendados</option>
+      </select>
+    </div>
+    <div class="control control-sim">
+      <span id="chip-umbrales" class="chip chip-ghost">regla: lluvia ≤ 90% · población ≥ 30 000</span>
+    </div>
+    <button id="btn-reset" class="btn btn-ghost" title="Restablecer filtros, umbrales y vista general">↺ Restablecer</button>
+  </section>
+
+  <!-- ====================== Estados globales ====================== -->
+  <div id="estado-carga" class="estado-global oculto"><div class="spinner"></div><p>Cargando datos…</p></div>
+  <div id="estado-error" class="estado-global oculto"><p class="error">⚠ <span id="error-texto"></span></p><button class="btn" id="btn-reintentar">Reintentar</button></div>
+
+  <main id="contenido">
+
+    <!-- ====================== KPIs ====================== -->
+    <section id="kpis" class="kpi-grid" aria-label="Indicadores clave"></section>
+
+    <!-- ====================== Gráficos ====================== -->
+    <section class="grid-graficos">
+      <article class="panel">
+        <header class="panel-head">
+          <h2>Ranking de comodidad</h2>
+          <p class="panel-q">¿Qué destinos ofrecen mejor comodidad y cuáles cumplen la regla?</p>
+        </header>
+        <div class="canvas-wrap"><canvas id="g-ranking"></canvas></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <h2>Mapa de decisión</h2>
+          <p class="panel-q">¿Cómo separan las dos variables de la regla a los destinos?</p>
+        </header>
+        <div class="canvas-wrap"><canvas id="g-dispersion"></canvas></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <h2>Composición por provincia</h2>
+          <p class="panel-q">¿En qué provincias se concentran los destinos aptos?</p>
+        </header>
+        <div class="canvas-wrap"><canvas id="g-provincia"></canvas></div>
+      </article>
+    </section>
+
+    <!-- ====================== Simulador ====================== -->
+    <section class="panel panel-sim">
+      <header class="panel-head">
+        <h2>Simulador de decisiones</h2>
+        <p class="panel-q">¿Qué pasaría si cambian los umbrales de la regla? Los datos almacenados no se modifican.</p>
+      </header>
+      <div class="sim-body">
+        <div class="sim-controles">
+          <div class="slider-row">
+            <label for="sl-lluvia">Probabilidad de lluvia máxima <strong id="val-lluvia">90</strong>%</label>
+            <input type="range" id="sl-lluvia" min="0" max="100" step="1" value="90">
+          </div>
+          <div class="slider-row">
+            <label for="sl-poblacion">Población mínima de la cabecera <strong id="val-poblacion">30 000</strong></label>
+            <input type="range" id="sl-poblacion" min="0" max="300000" step="5000" value="30000">
+          </div>
+          <button id="btn-reset-sim" class="btn btn-ghost btn-sm">Restablecer umbrales originales</button>
+        </div>
+        <div class="sim-resultado">
+          <div class="sim-card">
+            <span class="sim-label">Selección original</span>
+            <span class="sim-num" id="sim-original">—</span>
+            <span class="sim-sub">umbrales 90% · 30 000</span>
+          </div>
+          <div class="sim-card sim-card-acento">
+            <span class="sim-label">Selección simulada</span>
+            <span class="sim-num" id="sim-simulada">—</span>
+            <span class="sim-sub" id="sim-sub-umbrales">—</span>
+          </div>
+          <div class="sim-cambios">
+            <p><span class="pill pill-in">Entran</span> <span id="sim-entran">—</span></p>
+            <p><span class="pill pill-out">Salen</span> <span id="sim-salen">—</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== Comparación de escenarios ====================== -->
+    <section class="grid-comparacion">
+      <article class="panel">
+        <header class="panel-head">
+          <h2>Comparación de escenarios</h2>
+          <p class="panel-q">¿En qué se diferencian el escenario base y cada variante?</p>
+        </header>
+        <div class="canvas-wrap canvas-sm"><canvas id="g-comparacion"></canvas></div>
+      </article>
+      <article class="panel">
+        <header class="panel-head">
+          <h2>Entidades afectadas</h2>
+          <p class="panel-q">Prioridad por escenario (— = no recomendado)</p>
+        </header>
+        <div class="tabla-wrap"><table id="tabla-comparacion" class="tabla"></table></div>
+      </article>
+    </section>
+
+    <!-- ====================== Tabla de detalle ====================== -->
+    <section class="panel">
+      <header class="panel-head">
+        <h2>Tabla de detalle y entidades priorizadas</h2>
+        <p class="panel-q">Clic en una fila para ver el detalle del destino (drill-down).</p>
+      </header>
+      <div id="tabla-vacia" class="vacio oculto">Sin resultados para la selección actual.</div>
+      <div class="tabla-wrap"><table id="tabla-detalle" class="tabla tabla-detalle"></table></div>
+    </section>
+
+    <!-- ====================== Hallazgos ====================== -->
+    <section class="panel panel-hallazgos">
+      <header class="panel-head"><h2>Hallazgos y acción recomendada</h2></header>
+      <div id="hallazgos" class="hallazgos"></div>
+    </section>
+
+  </main>
+
+  <footer class="pie">
+    <span>Reto BI: del ETL al dashboard decisional · Inteligencia de Negocios · UPSE 2026-2</span>
+    <span>Datos: Wikipedia (población) + Open-Meteo (clima) · fin de semana 21–22 nov 2026</span>
+  </footer>
+</div>
+
+<!-- Panel lateral de detalle (drill-down) -->
+<aside id="drill" class="drill oculto" aria-live="polite">
+  <div class="drill-head">
+    <h3 id="drill-titulo">—</h3>
+    <button id="drill-cerrar" class="btn btn-ghost btn-sm">✕</button>
+  </div>
+  <div id="drill-cuerpo"></div>
+</aside>
+<div id="drill-fondo" class="drill-fondo oculto"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
